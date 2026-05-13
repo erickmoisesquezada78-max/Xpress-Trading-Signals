@@ -1,0 +1,46 @@
+import streamlit as st
+import yfinance as yf
+import pandas_ta as ta
+import pandas as pd
+
+# Configuración de la página
+st.set_page_config(page_title="Xpress Trading Signals", layout="wide")
+
+st.title("🚀 Panel Global de Señales de Dividendos")
+st.write("Estrategia: **MACD < -8** y **Estocástico < 25**")
+
+# Lista de empresas de dividendos (puedes expandirla a 50)
+stocks = ["T", "VZ", "KO", "PEP", "JNJ", "PFE", "MMM", "MO", "O", "ABBV"]
+
+if st.button('Actualizar Escaneo de Mercado'):
+    cols = st.columns(3) # Para mostrar las señales en rejilla
+    encontrado = False
+    
+    with st.spinner('Analizando datos de la Bolsa de Nueva York...'):
+        for i, ticker in enumerate(stocks):
+            try:
+                df = yf.download(ticker, period="1y", interval="1d", progress=False)
+                if df.empty: continue
+
+                # Cálculo de indicadores
+                df.ta.macd(fast=12, slow=26, signal=9, append=True)
+                df.ta.stoch(high='High', low='Low', close='Close', k=5, d=3, append=True)
+
+                ultimo = df.iloc[-1]
+                m_val = ultimo['MACD_12_26_9']
+                s_val = ultimo['STOCHk_5_3_3']
+                precio = ultimo['Close']
+
+                # Lógica de la señal
+                if m_val < -8 and s_val < 25:
+                    with cols[i % 3]:
+                        st.success(f"🔔 **SEÑAL DE COMPRA: {ticker}**")
+                        st.metric(label="Precio Actual", value=f"${precio:.2f}")
+                        st.write(f"**MACD:** {m_val:.2f} | **Stoch:** {s_val:.2f}")
+                        st.divider()
+                    encontrado = True
+            except:
+                continue
+
+    if not encontrado:
+        st.info("No hay señales de compra confirmadas en este momento. El mercado está en zona de espera.")
